@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Gambling Awareness</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#040810;--bg2:#070d1a;--surface:#0a1428;--border:#0ff3;
+  --nc:#00fff7;--np:#ff00ff;--ng:#39ff14;--nr:#ff2d55;--ny:#ffe000;
+  --text:#c8f0ff;--muted:#3a6080;
+  --fh:'Orbitron',monospace;--fm:'Share Tech Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--fm);min-height:100vh;overflow-x:hidden;}
+
+/* BG effects */
+body::before{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(0,255,247,.015) 40px,rgba(0,255,247,.015) 41px),
+             repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(0,255,247,.015) 40px,rgba(0,255,247,.015) 41px);
+  pointer-events:none;z-index:0;}
+.blob{position:fixed;border-radius:50%;filter:blur(100px);opacity:.07;pointer-events:none;z-index:0;}
+.b1{width:500px;height:500px;background:#00fff7;top:-150px;left:-150px;animation:drift 14s ease-in-out infinite alternate;}
+.b2{width:350px;height:350px;background:#ff00ff;bottom:-80px;right:-80px;animation:drift 11s ease-in-out infinite alternate-reverse;}
+.b3{width:250px;height:250px;background:#39ff14;top:45%;left:55%;animation:drift 9s ease-in-out infinite alternate;}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(35px,25px)}}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;z-index:10;transition:opacity .4s,transform .4s;}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(.97);}
+
+/* ── ONBOARDING ── */
+#screen-onboard{background:var(--bg);}
+.ob-logo{font-family:var(--fh);font-size:clamp(2rem,7vw,4rem);font-weight:900;letter-spacing:.12em;
+  color:var(--nc);text-shadow:0 0 30px var(--nc),0 0 80px rgba(0,255,247,.3);
+  animation:pulse 3s ease-in-out infinite;text-align:center;}
+@keyframes pulse{0%,100%{text-shadow:0 0 20px var(--nc),0 0 60px rgba(0,255,247,.3)}
+  50%{text-shadow:0 0 40px var(--nc),0 0 100px rgba(0,255,247,.5)}}
+.ob-sub{font-size:.7rem;letter-spacing:.25em;color:var(--muted);text-transform:uppercase;
+  margin:10px 0 40px;text-align:center;}
+.ob-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:32px 28px;max-width:420px;width:100%;}
+.ob-disclaimer{font-size:.65rem;color:var(--muted);line-height:1.7;margin-bottom:24px;
+  padding:12px;border:1px solid rgba(255,224,0,.2);border-radius:8px;background:rgba(255,224,0,.04);}
+.ob-disclaimer strong{color:var(--ny);}
+.ob-label{font-size:.6rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px;}
+.ob-input{width:100%;padding:12px 14px;background:rgba(0,255,247,.04);
+  border:1px solid var(--border);color:var(--text);font-family:var(--fm);font-size:1rem;
+  border-radius:8px;outline:none;margin-bottom:20px;transition:border-color .2s;}
+.ob-input:focus{border-color:var(--nc);box-shadow:0 0 0 2px rgba(0,255,247,.1);}
+.btn-start{width:100%;padding:14px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,#00fff7,#0066ff);color:#000;
+  font-family:var(--fh);font-size:.85rem;font-weight:700;letter-spacing:.15em;
+  cursor:pointer;transition:all .2s;box-shadow:0 0 24px rgba(0,255,247,.3);}
+.btn-start:hover{box-shadow:0 0 40px rgba(0,255,247,.5);filter:brightness(1.1);}
+.btn-start:active{transform:scale(.97);}
+
+/* ── MAIN GAME ── */
+#screen-game{background:transparent;padding:0;overflow-y:auto;align-items:stretch;justify-content:flex-start;}
+#game-app{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:16px;width:100%;}
+
+header{text-align:center;padding:16px 0 10px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.logo-sm{font-family:var(--fh);font-size:clamp(1.2rem,3vw,1.8rem);font-weight:900;letter-spacing:.15em;
+  color:var(--nc);text-shadow:0 0 16px var(--nc);}
+.header-sub{font-size:.55rem;color:var(--muted);letter-spacing:.25em;margin-top:4px;}
+.chip-bar{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:8px;flex-wrap:wrap;}
+.chip-count{font-family:var(--fh);font-size:1.1rem;color:var(--ng);text-shadow:0 0 10px rgba(57,255,20,.4);}
+.round-badge{font-size:.6rem;color:var(--muted);letter-spacing:.2em;padding:4px 10px;
+  border:1px solid var(--border);border-radius:4px;}
+.player-name-tag{font-size:.6rem;color:var(--nc);letter-spacing:.15em;padding:4px 10px;
+  border:1px solid rgba(0,255,247,.2);border-radius:4px;}
+
+/* ── WARNING BANNER ── */
+#warning-banner{
+  display:none;padding:10px 16px;border-radius:8px;margin-bottom:12px;
+  font-size:.7rem;letter-spacing:.1em;text-align:center;line-height:1.5;
+  animation:bannerPulse 2s ease-in-out infinite;
+}
+#warning-banner.caution{background:rgba(255,224,0,.08);border:1px solid rgba(255,224,0,.4);color:var(--ny);}
+#warning-banner.critical{background:rgba(255,45,85,.1);border:1px solid rgba(255,45,85,.5);color:var(--nr);}
+@keyframes bannerPulse{0%,100%{opacity:1}50%{opacity:.7}}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:10px;flex-wrap:wrap;}
+.tab{padding:7px 16px;border-radius:4px;border:1px solid var(--muted);background:transparent;
+  color:var(--muted);font-family:var(--fh);font-size:.58rem;letter-spacing:.1em;cursor:pointer;transition:all .2s;}
+.tab:hover{border-color:var(--nc);color:var(--nc);}
+.tab.active{border-color:var(--nc);color:var(--nc);background:rgba(0,255,247,.07);box-shadow:0 0 10px rgba(0,255,247,.15);}
+.panel{display:none;}.panel.active{display:block;}
+
+/* ── GAME LAYOUT ── */
+.game-grid{display:grid;grid-template-columns:1fr 300px;gap:14px;}
+@media(max-width:860px){.game-grid{grid-template-columns:1fr;}}
+
+/* ── TABLE ── */
+.table{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.zone-label{font-family:var(--fh);font-size:.5rem;letter-spacing:.25em;color:var(--muted);
+  text-transform:uppercase;margin-bottom:8px;}
+.hand-zone{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.hand-zone:last-child{border-bottom:none;margin-bottom:0;}
+.cards{display:flex;gap:7px;flex-wrap:wrap;min-height:80px;align-items:center;}
+
+/* ── CARD ── */
+.card{width:56px;height:78px;border-radius:7px;display:flex;flex-direction:column;
+  justify-content:space-between;padding:5px;font-family:var(--fh);font-size:.85rem;font-weight:700;
+  border:1px solid;animation:cardIn .3s cubic-bezier(.34,1.56,.64,1) forwards;}
+@keyframes cardIn{from{transform:translateY(-20px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.card.red{background:linear-gradient(135deg,#1a0010,#2d0020);border-color:#ff2d55;color:#ff2d55;box-shadow:0 0 10px rgba(255,45,85,.25);}
+.card.black{background:linear-gradient(135deg,#001a1a,#00252a);border-color:#00fff7;color:#00fff7;box-shadow:0 0 10px rgba(0,255,247,.15);}
+.card.hidden{background:linear-gradient(135deg,#0a0a1a,#141430);border-color:#222255;color:#222255;}
+.card-top{font-size:.95rem;line-height:1;}
+.card-suit{font-size:.8rem;text-align:right;}
+.card-mid{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.2rem;opacity:.25;}
+
+.hand-total{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:4px;
+  font-family:var(--fh);font-size:.72rem;letter-spacing:.08em;}
+.t-ok{background:rgba(57,255,20,.08);border:1px solid var(--ng);color:var(--ng);}
+.t-warn{background:rgba(255,224,0,.08);border:1px solid var(--ny);color:var(--ny);}
+.t-bust{background:rgba(255,45,85,.12);border:1px solid var(--nr);color:var(--nr);}
+
+.rbadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:3px;
+  font-family:var(--fh);font-size:.58rem;letter-spacing:.12em;
+  animation:badgePop .35s cubic-bezier(.34,1.56,.64,1);}
+@keyframes badgePop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.bw{background:rgba(57,255,20,.15);border:1px solid var(--ng);color:var(--ng);}
+.bl{background:rgba(255,45,85,.15);border:1px solid var(--nr);color:var(--nr);}
+.bb{background:rgba(255,224,0,.15);border:1px solid var(--ny);color:var(--ny);}
+
+/* ── PSYCH PANEL ── */
+.psych-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:14px;margin-top:12px;}
+.psych-title{font-family:var(--fh);font-size:.55rem;letter-spacing:.2em;color:var(--np);
+  text-transform:uppercase;margin-bottom:12px;text-shadow:0 0 8px rgba(255,0,255,.4);}
+.pmeter{margin-bottom:10px;}
+.pm-row{display:flex;justify-content:space-between;font-size:.58rem;color:var(--muted);margin-bottom:3px;}
+.pm-row span:last-child{color:var(--text);}
+.pm-bar{height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;}
+.pm-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+.pf-tilt{background:linear-gradient(90deg,#ffe000,#ff2d55);}
+.pf-risk{background:linear-gradient(90deg,#00fff7,#ff00ff);}
+.pf-hot{background:linear-gradient(90deg,#39ff14,#ffe000);}
+.insight{font-size:.6rem;color:var(--muted);padding:5px 9px;border-left:2px solid var(--np);
+  margin-top:6px;background:rgba(255,0,255,.04);border-radius:0 4px 4px 0;line-height:1.5;}
+
+/* ── CONTROLS ── */
+.controls{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.ctrl-label{font-size:.55rem;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;margin-bottom:7px;}
+.chips-disp{font-family:var(--fh);font-size:.95rem;color:var(--ng);padding:8px 12px;
+  background:rgba(57,255,20,.05);border:1px solid rgba(57,255,20,.18);border-radius:6px;
+  text-align:center;margin-bottom:14px;}
+.bet-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+.chip-btn{padding:5px 12px;border-radius:4px;border:1px solid var(--np);background:rgba(255,0,255,.06);
+  color:var(--np);font-family:var(--fh);font-size:.65rem;cursor:pointer;transition:all .15s;}
+.chip-btn:hover{background:rgba(255,0,255,.18);}
+.chip-btn.active{background:rgba(255,0,255,.22);box-shadow:0 0 10px rgba(255,0,255,.3);}
+.bet-disp{font-family:var(--fh);font-size:1.3rem;color:var(--ny);text-align:center;
+  padding:6px 0;text-shadow:0 0 10px rgba(255,224,0,.4);}
+.bet-lbl{font-size:.5rem;color:var(--muted);letter-spacing:.2em;text-align:center;margin-bottom:12px;}
+.ctrl-btn{width:100%;padding:11px;border-radius:6px;border:none;font-family:var(--fh);
+  font-size:.72rem;letter-spacing:.14em;cursor:pointer;transition:all .15s;margin-bottom:7px;text-transform:uppercase;}
+.ctrl-btn:disabled{opacity:.3;cursor:not-allowed;}
+.btn-deal{background:linear-gradient(135deg,#00fff7,#0066ff);color:#000;font-weight:700;
+  box-shadow:0 0 18px rgba(0,255,247,.25);}
+.btn-deal:hover:not(:disabled){box-shadow:0 0 28px rgba(0,255,247,.45);}
+.btn-hit{background:rgba(57,255,20,.1);border:1px solid var(--ng);color:var(--ng);}
+.btn-hit:hover:not(:disabled){background:rgba(57,255,20,.22);}
+.btn-stand{background:rgba(255,45,85,.1);border:1px solid var(--nr);color:var(--nr);}
+.btn-stand:hover:not(:disabled){background:rgba(255,45,85,.22);}
+.ctrl-btn:active:not(:disabled){transform:scale(.95);}
+
+.weights-box{background:var(--bg);border-radius:8px;padding:12px;border:1px solid var(--border);margin-top:10px;}
+.wt{font-family:var(--fh);font-size:.55rem;letter-spacing:.15em;color:var(--ng);margin-bottom:7px;}
+.wr{display:flex;justify-content:space-between;font-size:.6rem;padding:3px 0;
+  border-bottom:1px solid rgba(255,255,255,.04);}
+.wk{color:var(--muted);}.wv{color:var(--ng);font-family:var(--fh);}
+.sess-row{display:flex;justify-content:space-between;font-size:.62rem;padding:4px 0;
+  border-bottom:1px solid rgba(255,255,255,.04);}
+.sk{color:var(--muted);}.sv{color:var(--nc);font-family:var(--fh);}
+
+/* ── STATUS ── */
+#status-bar{text-align:center;padding:8px;font-size:.65rem;letter-spacing:.14em;
+  color:var(--nc);min-height:32px;text-transform:uppercase;}
+
+/* ── TOAST ── */
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) scale(.9);
+  background:var(--nc);color:#000;padding:9px 22px;border-radius:999px;
+  font-family:var(--fh);font-size:.65rem;letter-spacing:.1em;
+  opacity:0;transition:all .25s;z-index:999;pointer-events:none;}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1);}
+
+/* ── DASHBOARD ── */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:14px;}
+.dash-stat{background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:12px;text-align:center;position:relative;overflow:hidden;}
+.dash-stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent,var(--nc));}
+.ds-num{font-family:var(--fh);font-size:1.6rem;line-height:1;margin-bottom:3px;}
+.ds-lbl{font-size:.5rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;}
+.chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:14px;margin-bottom:12px;}
+.ct{font-family:var(--fh);font-size:.55rem;color:var(--nc);letter-spacing:.18em;
+  text-transform:uppercase;margin-bottom:10px;}
+.bias-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-bottom:12px;}
+.bias-card{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:12px;}
+.bt{font-family:var(--fh);font-size:.52rem;color:var(--np);letter-spacing:.12em;margin-bottom:7px;}
+.bv{font-family:var(--fh);font-size:1.4rem;margin-bottom:3px;}
+.bd{font-size:.6rem;color:var(--muted);line-height:1.5;}
+.bbar{height:4px;background:rgba(255,255,255,.05);border-radius:2px;margin-top:7px;overflow:hidden;}
+.bfill{height:100%;border-radius:2px;transition:width .8s ease;}
+.dash-empty{text-align:center;padding:40px;font-size:.65rem;color:var(--muted);letter-spacing:.15em;}
+
+/* ── SIMULATE ── */
+.sim-ctrl{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:18px;margin-bottom:14px;}
+.sim-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
+.sim-input{flex:1;min-width:80px;padding:8px 12px;background:rgba(0,255,247,.04);
+  border:1px solid var(--border);color:var(--text);font-family:var(--fm);font-size:.85rem;
+  border-radius:6px;outline:none;}
+.sim-input:focus{border-color:var(--nc);}
+.btn-sim{padding:11px 22px;border-radius:6px;border:none;
+  background:linear-gradient(135deg,#ff00ff,#7700ff);color:#fff;
+  font-family:var(--fh);font-size:.68rem;letter-spacing:.1em;cursor:pointer;
+  transition:all .15s;box-shadow:0 0 18px rgba(255,0,255,.25);}
+.btn-sim:hover{box-shadow:0 0 28px rgba(255,0,255,.4);}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;}
+.sim-card{background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:14px;text-align:center;}
+.sn{font-family:var(--fh);font-size:1.8rem;color:var(--nc);line-height:1;}
+.sl{font-size:.52rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:3px;}
+.log-box{background:#020508;border:1px solid var(--border);border-radius:7px;padding:10px;
+  height:180px;overflow-y:auto;font-size:.6rem;color:var(--muted);line-height:1.8;}
+.lw{color:var(--ng);}.ll{color:var(--nr);}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(0,255,247,.2);
+  border-top-color:var(--nc);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── BROKE SCREEN ── */
+#screen-broke{background:rgba(4,8,16,.98);backdrop-filter:blur(10px);}
+.broke-title{font-family:var(--fh);font-size:clamp(1rem,4vw,2rem);font-weight:900;
+  letter-spacing:.1em;color:var(--nr);text-shadow:0 0 30px var(--nr);
+  text-align:center;margin-bottom:6px;line-height:1.2;}
+.broke-scroll{max-width:700px;width:100%;max-height:85vh;overflow-y:auto;padding:4px;}
+.broke-para{background:var(--surface);border-radius:12px;padding:20px 22px;margin-bottom:14px;
+  border-left:3px solid;animation:paraIn .5s ease forwards;opacity:0;}
+@keyframes paraIn{from{transform:translateX(-20px);opacity:0}to{transform:none;opacity:1}}
+.para-phase{font-family:var(--fh);font-size:.58rem;letter-spacing:.2em;margin-bottom:8px;}
+.para-text{font-size:.75rem;line-height:1.8;color:var(--text);}
+.broke-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
+@media(max-width:600px){.broke-charts{grid-template-columns:1fr;}}
+.broke-chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;height:160px;position:relative;}
+.broke-chart-wrap canvas{position:absolute;inset:14px;width:calc(100% - 28px)!important;height:calc(100% - 28px)!important;}
+.broke-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
+.btn-play-again{padding:12px 28px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,#00fff7,#0066ff);color:#000;
+  font-family:var(--fh);font-size:.75rem;letter-spacing:.12em;font-weight:700;
+  cursor:pointer;transition:all .2s;}
+.btn-play-again:hover{filter:brightness(1.1);}
+.btn-resources{padding:12px 28px;border-radius:8px;
+  border:1px solid var(--ny);background:rgba(255,224,0,.06);color:var(--ny);
+  font-family:var(--fh);font-size:.75rem;letter-spacing:.12em;cursor:pointer;transition:all .2s;}
+.broke-stats-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0;}
+.broke-stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:12px 18px;text-align:center;min-width:100px;}
+.bsn{font-family:var(--fh);font-size:1.6rem;line-height:1;}
+.bsl{font-size:.5rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:3px;}
+</style>
+</head>
+<body>
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+<div id="toast"></div>
+
+<!-- ── ONBOARDING ── -->
+<div class="screen" id="screen-onboard">
+  <div class="ob-logo">NEXUS</div>
+  <div class="ob-sub">Gambling Psychology Awareness Simulator</div>
+  <div class="ob-card">
+    <div class="ob-disclaimer">
+      <strong>⚠ This is an awareness tool.</strong><br>
+      You'll play blackjack with 1,000 virtual chips. The AI running against you uses real psychological models — tilt detection, loss aversion, hot-hand fallacy — the same patterns real casinos exploit. When you run out of chips, you'll see exactly what happened to you and why.
+    </div>
+    <div class="ob-label">Enter your name to begin</div>
+    <input class="ob-input" id="player-name" type="text" placeholder="Your name..." maxlength="20">
+    <button class="btn-start" onclick="startSession()">START SIMULATION →</button>
+  </div>
+</div>
+
+<!-- ── MAIN GAME ── -->
+<div class="screen hidden" id="screen-game">
+  <div id="game-app">
+    <header>
+      <div class="logo-sm">NEXUS BLACKJACK</div>
+      <div class="header-sub">Psychology Awareness Simulator</div>
+      <div class="chip-bar">
+        <span class="player-name-tag" id="header-name">PLAYER</span>
+        <span class="chip-count">⬡ <span id="chips-display">1000</span></span>
+        <span class="round-badge">ROUND <span id="round-display">0</span></span>
+      </div>
+    </header>
+
+    <div id="warning-banner"></div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('play',this)">PLAY</button>
+      <button class="tab" onclick="switchTab('dashboard',this)">DASHBOARD</button>
+      <button class="tab" onclick="switchTab('simulate',this)">AI vs AI RESEARCH</button>
+    </div>
+
+    <!-- PLAY -->
+    <div class="panel active" id="panel-play">
+      <div id="status-bar">SELECT YOUR BET AND DEAL</div>
+      <div class="game-grid">
+        <div>
+          <div class="table">
+            <div class="hand-zone">
+              <div class="zone-label">DEALER</div>
+              <div class="cards" id="dealer-cards"></div>
+              <div id="dealer-total"></div>
+            </div>
+            <div class="hand-zone">
+              <div class="zone-label">NEXUS-7 <span style="color:var(--np);font-size:.45rem;">[AI OPPONENT]</span></div>
+              <div class="cards" id="ai-cards"></div>
+              <div id="ai-total"></div>
+            </div>
+            <div class="hand-zone">
+              <div class="zone-label">YOU — <span id="table-name" style="color:var(--nc)">PLAYER</span></div>
+              <div class="cards" id="player-cards"></div>
+              <div id="player-total"></div>
+            </div>
+          </div>
+          <div class="psych-panel">
+            <div class="psych-title">⚡ LIVE PSYCHOLOGY SCAN</div>
+            <div class="pmeter">
+              <div class="pm-row"><span>TILT LEVEL</span><span id="tilt-lbl">—</span></div>
+              <div class="pm-bar"><div class="pm-fill pf-tilt" id="tilt-bar" style="width:0%"></div></div>
+            </div>
+            <div class="pmeter">
+              <div class="pm-row"><span>RISK PROFILE</span><span id="risk-lbl">—</span></div>
+              <div class="pm-bar"><div class="pm-fill pf-risk" id="risk-bar" style="width:0%"></div></div>
+            </div>
+            <div class="pmeter">
+              <div class="pm-row"><span>HOT HAND FALLACY</span><span id="hot-lbl">—</span></div>
+              <div class="pm-bar"><div class="pm-fill pf-hot" id="hot-bar" style="width:0%"></div></div>
+            </div>
+            <div id="insights-box"></div>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="chips-disp">⬡ <span id="ctrl-chips">1000</span> CHIPS</div>
+          <div class="ctrl-label">SELECT BET</div>
+          <div class="bet-row">
+            <button class="chip-btn active" onclick="setBet(50,this)">50</button>
+            <button class="chip-btn" onclick="setBet(100,this)">100</button>
+            <button class="chip-btn" onclick="setBet(200,this)">200</button>
+            <button class="chip-btn" onclick="setBet(500,this)">500</button>
+          </div>
+          <div class="bet-disp" id="bet-display">50</div>
+          <div class="bet-lbl">CURRENT BET</div>
+          <button class="ctrl-btn btn-deal" id="btn-deal" onclick="deal()">DEAL</button>
+          <button class="ctrl-btn btn-hit"  id="btn-hit"  onclick="hit()"   disabled>HIT</button>
+          <button class="ctrl-btn btn-stand" id="btn-stand" onclick="stand()" disabled>STAND</button>
+          <div style="margin-top:14px;">
+            <div class="ctrl-label">SESSION</div>
+            <div class="sess-row"><span class="sk">Wins</span><span class="sv" id="s-wins">0</span></div>
+            <div class="sess-row"><span class="sk">Losses</span><span class="sv" id="s-losses">0</span></div>
+            <div class="sess-row"><span class="sk">Streak</span><span class="sv" id="s-streak">0</span></div>
+          </div>
+          <div class="weights-box">
+            <div class="wt">AI WEIGHTS (LIVE)</div>
+            <div class="wr"><span class="wk">Hit Threshold</span><span class="wv" id="w-thr">16.0</span></div>
+            <div class="wr"><span class="wk">Tilt Exploit</span><span class="wv" id="w-te">0.30</span></div>
+            <div class="wr"><span class="wk">Hot Hand Exploit</span><span class="wv" id="w-hhe">0.20</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="panel" id="panel-dashboard">
+      <div id="dash-empty" class="dash-empty">PLAY SOME ROUNDS TO SEE YOUR DATA</div>
+      <div id="dash-content" style="display:none">
+        <div class="dash-grid">
+          <div class="dash-stat" style="--accent:linear-gradient(90deg,var(--ng),var(--nc))"><div class="ds-num" style="color:var(--ng)" id="d-rounds">0</div><div class="ds-lbl">Rounds</div></div>
+          <div class="dash-stat" style="--accent:linear-gradient(90deg,var(--nc),var(--np))"><div class="ds-num" style="color:var(--nc)" id="d-wr">0%</div><div class="ds-lbl">Win Rate</div></div>
+          <div class="dash-stat" style="--accent:linear-gradient(90deg,var(--nr),var(--ny))"><div class="ds-num" style="color:var(--nr)" id="d-bust">0%</div><div class="ds-lbl">Bust Rate</div></div>
+          <div class="dash-stat" style="--accent:linear-gradient(90deg,var(--ny),var(--np))"><div class="ds-num" style="color:var(--ny)" id="d-avgbet">0</div><div class="ds-lbl">Avg Bet</div></div>
+          <div class="dash-stat" style="--accent:linear-gradient(90deg,var(--np),var(--nr))"><div class="ds-num" style="color:var(--np)" id="d-twr">0%</div><div class="ds-lbl">WR Tilted</div></div>
+          <div class="dash-stat" style="--accent:linear-gradient(90deg,var(--ng),var(--ny))"><div class="ds-num" style="color:var(--ng)" id="d-cwr">0%</div><div class="ds-lbl">WR Calm</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="chart-wrap"><div class="ct">TILT OVER TIME</div><canvas id="c-tilt" height="140"></canvas></div>
+          <div class="chart-wrap"><div class="ct">ROLLING WIN RATE</div><canvas id="c-wr" height="140"></canvas></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="chart-wrap"><div class="ct">BET SIZE PER ROUND</div><canvas id="c-bet" height="140"></canvas></div>
+          <div class="chart-wrap"><div class="ct">DECISION QUALITY</div><canvas id="c-dq" height="140"></canvas></div>
+        </div>
+        <div class="bias-grid">
+          <div class="bias-card"><div class="bt">LOSS AVERSION INDEX</div><div class="bv" style="color:var(--nr)" id="b-la">0</div><div class="bd">How much more you bet after a loss vs a win.</div><div class="bbar"><div class="bfill" id="b-la-bar" style="width:0%;background:var(--nr)"></div></div></div>
+          <div class="bias-card"><div class="bt">AVG BET AFTER LOSS</div><div class="bv" style="color:var(--ny)" id="b-al">0</div><div class="bd">Your average wager right after losing.</div><div class="bbar"><div class="bfill" id="b-al-bar" style="width:0%;background:var(--ny)"></div></div></div>
+          <div class="bias-card"><div class="bt">AVG BET AFTER WIN</div><div class="bv" style="color:var(--ng)" id="b-aw">0</div><div class="bd">Your average wager right after winning.</div><div class="bbar"><div class="bfill" id="b-aw-bar" style="width:0%;background:var(--ng)"></div></div></div>
+          <div class="bias-card"><div class="bt">TILT IMPACT</div><div class="bv" style="color:var(--np)" id="b-ti">0%</div><div class="bd">Win rate difference tilted vs calm.</div><div class="bbar"><div class="bfill" id="b-ti-bar" style="width:50%;background:var(--np)"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMULATE -->
+    <div class="panel" id="panel-simulate">
+      <div class="sim-ctrl">
+        <div style="font-family:var(--fh);font-size:.62rem;color:var(--np);letter-spacing:.14em;margin-bottom:12px;">NEXUS-7 vs GHOST-9 — TRAINING SIMULATION</div>
+        <div class="sim-row">
+          <label style="font-size:.58rem;color:var(--muted);letter-spacing:.14em;">GAMES:</label>
+          <input class="sim-input" type="number" id="sim-count" value="500" min="10" max="2000">
+          <button class="btn-sim" onclick="runSim()">RUN</button>
+        </div>
+      </div>
+      <div class="sim-grid">
+        <div class="sim-card"><div class="sn" id="si-total">—</div><div class="sl">Total Games</div></div>
+        <div class="sim-card"><div class="sn" style="color:var(--nc)" id="si-w1">—</div><div class="sl">NEXUS-7 Wins</div><div style="font-size:.65rem;color:var(--muted);margin-top:3px" id="si-wr1">—</div></div>
+        <div class="sim-card"><div class="sn" style="color:var(--np)" id="si-w2">—</div><div class="sl">GHOST-9 Wins</div><div style="font-size:.65rem;color:var(--muted);margin-top:3px" id="si-wr2">—</div></div>
+        <div class="sim-card"><div class="sn" style="color:var(--ny)" id="si-tilt">—</div><div class="sl">Avg Tilt (last 100)</div></div>
+      </div>
+      <div class="weights-box" style="margin-bottom:12px;">
+        <div class="wt">NEXUS-7 POST-TRAINING WEIGHTS</div>
+        <div class="wr"><span class="wk">Hit Threshold</span><span class="wv" id="sw-thr">—</span></div>
+        <div class="wr"><span class="wk">Tilt Exploit</span><span class="wv" id="sw-te">—</span></div>
+        <div class="wr"><span class="wk">Hot Hand Exploit</span><span class="wv" id="sw-hhe">—</span></div>
+      </div>
+      <div style="font-size:.56rem;color:var(--muted);letter-spacing:.14em;margin-bottom:6px;">SIMULATION LOG</div>
+      <div class="log-box" id="sim-log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── BROKE SCREEN ── -->
+<div class="screen hidden" id="screen-broke">
+  <div class="broke-scroll" id="broke-scroll">
+    <div class="broke-title" id="broke-headline">YOU WENT BROKE</div>
+    <div style="text-align:center;font-size:.6rem;color:var(--muted);letter-spacing:.2em;margin-bottom:16px;" id="broke-subline"></div>
+    <div class="broke-stats-row" id="broke-stats"></div>
+    <div id="broke-paras"></div>
+    <div class="broke-charts">
+      <div class="broke-chart-wrap"><div class="ct">YOUR TILT OVER TIME</div><canvas id="bc-tilt"></canvas></div>
+      <div class="broke-chart-wrap"><div class="ct">YOUR BETS OVER TIME</div><canvas id="bc-bet"></canvas></div>
+    </div>
+    <div class="broke-actions">
+      <button class="btn-play-again" onclick="playAgain()">PLAY AGAIN</button>
+      <button class="btn-resources" onclick="showResources()">RESPONSIBLE GAMBLING INFO</button>
+    </div>
+    <div id="resources-box" style="display:none;margin-top:16px;background:var(--surface);border:1px solid rgba(255,224,0,.3);border-radius:10px;padding:18px;">
+      <div style="font-family:var(--fh);font-size:.6rem;color:var(--ny);letter-spacing:.2em;margin-bottom:12px;">HELP IS AVAILABLE</div>
+      <div style="font-size:.7rem;color:var(--text);line-height:1.9;">
+        If you or someone you know is struggling with gambling:<br><br>
+        🇮🇳 <strong style="color:var(--nc)">iCall (India):</strong> 9152987821<br>
+        🌍 <strong style="color:var(--nc)">Gamblers Anonymous:</strong> www.gamblersanonymous.org<br>
+        🌍 <strong style="color:var(--nc)">BeGambleAware:</strong> www.begambleaware.org<br><br>
+        <span style="color:var(--muted);font-size:.62rem;">Remember: this was a simulation. Real gambling uses real money and the psychological patterns you just experienced are identical to what happens in real life.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SESSION = 'nx_' + Math.random().toString(36).slice(2,8);
+let currentBet=50, chips=1000, gameActive=false;
+let sWins=0, sLosses=0, streak=0, roundNum=0;
+let playerName='Player';
+let charts={};
+
+// ── ONBOARDING ──────────────────────────────────────────────────────────────
+async function startSession(){
+  const n = document.getElementById('player-name').value.trim() || 'Player';
+  playerName = n;
+  await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({session_id:SESSION,name:n})});
+  document.getElementById('header-name').textContent = n.toUpperCase();
+  document.getElementById('table-name').textContent  = n.toUpperCase();
+  showScreen('game');
+}
+document.getElementById('player-name').addEventListener('keydown',e=>{if(e.key==='Enter')startSession();});
+
+// ── SCREENS ──────────────────────────────────────────────────────────────────
+function showScreen(name){
+  ['onboard','game','broke'].forEach(s=>{
+    document.getElementById('screen-'+s).classList.toggle('hidden', s!==name);
+  });
+}
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='dashboard') refreshDash();
+}
+
+// ── TOAST / STATUS ───────────────────────────────────────────────────────────
+function toast(msg,dur=1800){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+function setStatus(msg){document.getElementById('status-bar').textContent=msg;}
+
+// ── BET ──────────────────────────────────────────────────────────────────────
+function setBet(amt,el){
+  if(gameActive)return;
+  currentBet=amt;
+  document.getElementById('bet-display').textContent=amt;
+  document.querySelectorAll('.chip-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── CARDS ─────────────────────────────────────────────────────────────────────
+function makeCard(c){
+  const el=document.createElement('div');
+  const red=['♥','♦'].includes(c.suit);
+  el.className='card '+(c.rank==='?'?'hidden':red?'red':'black');
+  if(c.rank!=='?'){
+    el.innerHTML=`<div class="card-top">${c.rank}</div><div class="card-mid">${c.suit}</div><div class="card-suit">${c.suit}</div>`;
+  } else {
+    el.innerHTML=`<div style="font-size:1.6rem;text-align:center;margin:auto;color:#2a2a5a;">▓</div>`;
+  }
+  return el;
+}
+function renderCards(id,cards){
+  const z=document.getElementById(id);z.innerHTML='';
+  cards.forEach((c,i)=>{const e=makeCard(c);e.style.animationDelay=i*.08+'s';z.appendChild(e);});
+}
+function totalClass(t){return t>21?'t-bust':t>=17?'t-warn':'t-ok';}
+
+// ── WARNING BANNER ────────────────────────────────────────────────────────────
+function updateWarning(psych){
+  const b=document.getElementById('warning-banner');
+  if(psych.warning==='critical'){
+    b.style.display='block';b.className='caution critical';
+    b.textContent=`⚠ CRITICAL TILT DETECTED — You've lost ${psych.consecutive_losses} rounds in a row. This is exactly when people make their worst decisions.`;
+  } else if(psych.warning==='caution'){
+    b.style.display='block';b.className='caution';
+    b.textContent=`⚡ CAUTION — Your tilt level is rising. The AI is starting to exploit your pattern.`;
+  } else {
+    b.style.display='none';
+  }
+}
+
+// ── PSYCH ─────────────────────────────────────────────────────────────────────
+function updatePsych(p){
+  if(!p)return;
+  document.getElementById('tilt-bar').style.width=p.tilt_level+'%';
+  document.getElementById('risk-bar').style.width=p.risk_score+'%';
+  document.getElementById('hot-bar').style.width=p.hot_hand_belief+'%';
+  document.getElementById('tilt-lbl').textContent=p.tilt_label+' ('+p.tilt_level+')';
+  document.getElementById('risk-lbl').textContent=p.risk_label+' ('+p.risk_score+')';
+  document.getElementById('hot-lbl').textContent=p.hot_hand_label+' ('+p.hot_hand_belief+')';
+  document.getElementById('insights-box').innerHTML=p.insights.map(i=>`<div class="insight">${i}</div>`).join('');
+  updateWarning(p);
+}
+function updateWeights(w){
+  if(!w)return;
+  document.getElementById('w-thr').textContent=parseFloat(w.hit_threshold).toFixed(1);
+  document.getElementById('w-te').textContent=parseFloat(w.tilt_exploit).toFixed(2);
+  document.getElementById('w-hhe').textContent=parseFloat(w.hot_hand_exploit).toFixed(2);
+}
+function updateChips(c){
+  chips=c;
+  document.getElementById('chips-display').textContent=c;
+  document.getElementById('ctrl-chips').textContent=c;
+}
+
+// ── DEAL ──────────────────────────────────────────────────────────────────────
+async function deal(){
+  if(chips<10){toast('No chips left!');return;}
+  const bet=Math.min(currentBet,chips);
+  gameActive=true;
+  document.getElementById('btn-deal').disabled=true;
+  document.getElementById('btn-hit').disabled=false;
+  document.getElementById('btn-stand').disabled=false;
+  ['dealer-total','ai-total','player-total'].forEach(id=>document.getElementById(id).innerHTML='');
+  setStatus('▶ ROUND IN PROGRESS...');
+
+  const r=await fetch('/api/new_game',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({session_id:SESSION,bet})}).then(x=>x.json());
+
+  renderCards('dealer-cards',r.dealer_hand);
+  renderCards('ai-cards',r.ai_hand);
+  renderCards('player-cards',r.player_hand);
+  document.getElementById('player-total').innerHTML=`<div class="hand-total ${totalClass(r.player_total)}">${r.player_total}</div>`;
+  document.getElementById('ai-total').innerHTML=`<div class="hand-total t-ok">?</div>`;
+  document.getElementById('dealer-total').innerHTML=`<div class="hand-total t-ok">?</div>`;
+  document.getElementById('round-display').textContent=r.round;
+  roundNum=r.round;
+  updatePsych(r.psych);
+  setStatus('YOUR TURN — HIT OR STAND?');
+}
+
+// ── HIT ───────────────────────────────────────────────────────────────────────
+async function hit(){
+  const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({session_id:SESSION,action:'hit'})}).then(x=>x.json());
+  renderCards('player-cards',r.player_hand);
+  const pt=r.player_total;
+  document.getElementById('player-total').innerHTML=`<div class="hand-total ${totalClass(pt)}">${pt}</div>`;
+  updatePsych(r.psych);
+  if(pt>21) endRound(r);
+  else setStatus('TOTAL: '+pt+' — HIT OR STAND?');
+}
+
+// ── STAND ─────────────────────────────────────────────────────────────────────
+async function stand(){
+  document.getElementById('btn-hit').disabled=true;
+  document.getElementById('btn-stand').disabled=true;
+  setStatus('RESOLVING...');
+  const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({session_id:SESSION,action:'stand'})}).then(x=>x.json());
+  endRound(r);
+}
+
+// ── END ROUND ─────────────────────────────────────────────────────────────────
+function endRound(r){
+  gameActive=false;
+  document.getElementById('btn-hit').disabled=true;
+  document.getElementById('btn-stand').disabled=true;
+  document.getElementById('btn-deal').disabled=false;
+
+  renderCards('dealer-cards',r.dealer_hand);
+  renderCards('ai-cards',r.ai_hand);
+  renderCards('player-cards',r.player_hand);
+
+  const aC=r.ai_result==='WIN'?'bw':r.ai_result==='BUST'?'bb':'bl';
+  const pC=r.player_result==='WIN'?'bw':r.player_result==='BUST'?'bb':'bl';
+  document.getElementById('dealer-total').innerHTML=`<div class="hand-total ${totalClass(r.dealer_total)}">${r.dealer_total}</div>`;
+  document.getElementById('ai-total').innerHTML=`<div class="hand-total ${totalClass(r.ai_total)}">${r.ai_total}</div><span class="rbadge ${aC}">${r.ai_result}</span>`;
+  document.getElementById('player-total').innerHTML=`<div class="hand-total ${totalClass(r.player_total)}">${r.player_total}</div><span class="rbadge ${pC}">${r.player_result}</span>`;
+
+  if(r.player_won){
+    sWins++;streak=streak>0?streak+1:1;
+    toast('YOU WIN! +'+currentBet);
+    setStatus('✓ WIN — NEXUS-7 RECALIBRATING');
+  } else {
+    sLosses++;streak=streak<0?streak-1:-1;
+    toast(r.player_result==='BUST'?'BUST! -'+currentBet:'LOSE -'+currentBet);
+    setStatus('✗ '+(r.player_result==='BUST'?'BUST':'LOSS')+' — THE AI SAW THAT COMING');
+  }
+
+  updateChips(r.chips);
+  document.getElementById('s-wins').textContent=sWins;
+  document.getElementById('s-losses').textContent=sLosses;
+  document.getElementById('s-streak').textContent=(streak>0?'+':'')+streak;
+  updatePsych(r.psych);
+  if(r.ai_weights) updateWeights(r.ai_weights);
+
+  if(r.broke && r.story) showBrokeScreen(r.story);
+}
+
+// ── BROKE SCREEN ──────────────────────────────────────────────────────────────
+function showBrokeScreen(story){
+  document.getElementById('broke-headline').textContent = story.headline;
+  document.getElementById('broke-subline').textContent  =
+    `${story.rounds} ROUNDS · WIN RATE ${story.win_rate}% · PEAK ${story.peak_chips} CHIPS`;
+
+  // Stats
+  document.getElementById('broke-stats').innerHTML = [
+    {n:story.rounds,l:'Rounds Played',c:'var(--nc)'},
+    {n:story.win_rate+'%',l:'Win Rate',c:'var(--ng)'},
+    {n:story.biggest_loss_run,l:'Worst Streak',c:'var(--nr)'},
+    {n:story.peak_chips,l:'Peak Chips',c:'var(--ny)'},
+    {n:story.avg_quality+'/100',l:'Decision Quality',c:'var(--np)'},
+  ].map(s=>`<div class="broke-stat"><div class="bsn" style="color:${s.c}">${s.n}</div><div class="bsl">${s.l}</div></div>`).join('');
+
+  // Paragraphs with stagger
+  const pb = document.getElementById('broke-paras');
+  pb.innerHTML = story.paragraphs.map((p,i)=>`
+    <div class="broke-para" style="border-color:${p.color};animation-delay:${i*.2}s">
+      <div class="para-phase" style="color:${p.color}">${p.phase}</div>
+      <div class="para-text">${p.text}</div>
+    </div>`).join('');
+
+  // Charts
+  setTimeout(()=>{
+    buildBrokeCharts(story.tilt_timeline, story.bet_timeline);
+    showScreen('broke');
+  }, 400);
+}
+
+function buildBrokeCharts(tilt, bets){
+  ['bc-tilt','bc-bet'].forEach(id=>{
+    const c=Chart.getChart(id);if(c)c.destroy();
+  });
+  const labels = tilt.map((_,i)=>i+1);
+  const opts = {responsive:true,maintainAspectRatio:false,animation:{duration:800},
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'rgba(0,255,247,.05)'},ticks:{color:'#3a6080',font:{size:8},maxTicksLimit:8}},
+            y:{grid:{color:'rgba(0,255,247,.05)'},ticks:{color:'#3a6080',font:{size:8}}}}};
+
+  new Chart(document.getElementById('bc-tilt'),{type:'line',
+    data:{labels,datasets:[{data:tilt,borderColor:'#ff2d55',backgroundColor:'rgba(255,45,85,.1)',
+      tension:.4,pointRadius:2,borderWidth:2,fill:true}]},options:opts});
+
+  new Chart(document.getElementById('bc-bet'),{type:'bar',
+    data:{labels:bets.map((_,i)=>i+1),
+          datasets:[{data:bets,backgroundColor:'rgba(0,255,247,.4)',borderColor:'#00fff7',borderWidth:1,borderRadius:3}]},
+    options:opts});
+}
+
+function playAgain(){
+  sWins=0;sLosses=0;streak=0;roundNum=0;chips=1000;
+  updateChips(1000);
+  document.getElementById('s-wins').textContent='0';
+  document.getElementById('s-losses').textContent='0';
+  document.getElementById('s-streak').textContent='0';
+  document.getElementById('round-display').textContent='0';
+  document.getElementById('warning-banner').style.display='none';
+  document.getElementById('resources-box').style.display='none';
+  ['dealer-cards','ai-cards','player-cards'].forEach(id=>document.getElementById(id).innerHTML='');
+  ['dealer-total','ai-total','player-total'].forEach(id=>document.getElementById(id).innerHTML='');
+  fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({session_id:SESSION,name:playerName})});
+  showScreen('game');
+  setStatus('SELECT YOUR BET AND DEAL');
+}
+
+function showResources(){
+  document.getElementById('resources-box').style.display='block';
+  document.getElementById('resources-box').scrollIntoView({behavior:'smooth'});
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function cdOpts(){
+  return {responsive:true,maintainAspectRatio:false,animation:{duration:500},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#0a1428',borderColor:'#0ff3',borderWidth:1,
+      titleColor:'#00fff7',bodyColor:'#c8f0ff',titleFont:{family:'Orbitron',size:9},bodyFont:{family:'Share Tech Mono',size:9}}},
+    scales:{x:{grid:{color:'rgba(0,255,247,.04)'},ticks:{color:'#3a6080',font:{size:8},maxTicksLimit:10}},
+            y:{grid:{color:'rgba(0,255,247,.04)'},ticks:{color:'#3a6080',font:{size:8}}}}};
+}
+function dChart(id){const c=Chart.getChart(id);if(c)c.destroy();}
+
+async function refreshDash(){
+  const res=await fetch(`/api/dashboard?session_id=${SESSION}`).catch(()=>null);
+  if(!res||!res.ok)return;
+  const d=await res.json();
+  if(!d.rounds||!d.rounds.length){
+    document.getElementById('dash-empty').style.display='block';
+    document.getElementById('dash-content').style.display='none';return;
+  }
+  document.getElementById('dash-empty').style.display='none';
+  document.getElementById('dash-content').style.display='block';
+  const s=d.summary;
+  document.getElementById('d-rounds').textContent=s.total_rounds;
+  document.getElementById('d-wr').textContent=s.win_rate+'%';
+  document.getElementById('d-bust').textContent=s.bust_rate+'%';
+  document.getElementById('d-avgbet').textContent=s.avg_bet;
+  document.getElementById('d-twr').textContent=s.tilted_win_rate+'%';
+  document.getElementById('d-cwr').textContent=s.calm_win_rate+'%';
+  const la=s.loss_aversion_index;
+  document.getElementById('b-la').textContent=(la>0?'+':'')+la+'%';
+  document.getElementById('b-la-bar').style.width=Math.min(100,Math.abs(la))+'%';
+  document.getElementById('b-al').textContent=s.avg_bet_after_loss;
+  document.getElementById('b-al-bar').style.width=Math.min(100,(s.avg_bet_after_loss/500)*100)+'%';
+  document.getElementById('b-aw').textContent=s.avg_bet_after_win;
+  document.getElementById('b-aw-bar').style.width=Math.min(100,(s.avg_bet_after_win/500)*100)+'%';
+  const td=s.tilted_win_rate-s.calm_win_rate;
+  document.getElementById('b-ti').textContent=(td>0?'+':'')+td.toFixed(1)+'%';
+  document.getElementById('b-ti-bar').style.width=Math.min(100,50+td)+'%';
+
+  // Tilt chart
+  dChart('c-tilt');
+  new Chart(document.getElementById('c-tilt'),{type:'line',data:{
+    labels:d.tilt_timeline.map(x=>x.round),
+    datasets:[{data:d.tilt_timeline.map(x=>x.tilt),borderColor:'#ff2d55',
+      backgroundColor:'rgba(255,45,85,.07)',tension:.4,pointRadius:2,borderWidth:2,fill:true}]},
+    options:cdOpts()});
+
+  // WR chart
+  dChart('c-wr');
+  const g2=document.getElementById('c-wr').getContext('2d');
+  const grad=g2.createLinearGradient(0,0,0,140);
+  grad.addColorStop(0,'rgba(0,255,247,.25)');grad.addColorStop(1,'rgba(0,255,247,0)');
+  new Chart(g2,{type:'line',data:{
+    labels:d.rounds.map(x=>x.round),
+    datasets:[{data:d.rounds.map(x=>x.win_rate),borderColor:'#00fff7',
+      backgroundColor:grad,tension:.4,pointRadius:3,borderWidth:2,fill:true,
+      pointBackgroundColor:d.rounds.map(x=>x.won?'#39ff14':'#ff2d55')}]},
+    options:{...cdOpts(),scales:{...cdOpts().scales,y:{...cdOpts().scales.y,min:0,max:100}}}});
+
+  // Bet chart
+  dChart('c-bet');
+  new Chart(document.getElementById('c-bet'),{type:'bar',data:{
+    labels:d.bet_timeline.map(x=>x.round),
+    datasets:[{data:d.bet_timeline.map(x=>x.bet),
+      backgroundColor:d.bet_timeline.map(x=>x.won?'rgba(57,255,20,.5)':'rgba(255,45,85,.4)'),
+      borderColor:d.bet_timeline.map(x=>x.won?'#39ff14':'#ff2d55'),
+      borderWidth:1,borderRadius:3}]},options:cdOpts()});
+
+  // DQ chart
+  dChart('c-dq');
+  new Chart(document.getElementById('c-dq'),{type:'line',data:{
+    labels:d.decision_quality.map(x=>x.round),
+    datasets:[{data:d.decision_quality.map(x=>x.quality),borderColor:'#ff00ff',
+      backgroundColor:'rgba(255,0,255,.06)',tension:.4,pointRadius:3,borderWidth:2,fill:true,
+      pointBackgroundColor:d.decision_quality.map(x=>x.quality>80?'#39ff14':x.quality>60?'#ffe000':'#ff2d55')}]},
+    options:{...cdOpts(),scales:{...cdOpts().scales,y:{...cdOpts().scales.y,min:0,max:100}}}});
+}
+
+// ── SIMULATE ──────────────────────────────────────────────────────────────────
+async function runSim(){
+  const n=parseInt(document.getElementById('sim-count').value)||500;
+  document.getElementById('sim-log').innerHTML=`<span class="spinner"></span>Running ${n} games...`;
+  const r=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({games:n})}).then(x=>x.json());
+  document.getElementById('si-total').textContent=r.games;
+  document.getElementById('si-w1').textContent=r.ai1_wins;
+  document.getElementById('si-wr1').textContent=r.ai1_win_rate+'% win rate';
+  document.getElementById('si-w2').textContent=r.ai2_wins;
+  document.getElementById('si-wr2').textContent=r.ai2_win_rate+'% win rate';
+  document.getElementById('si-tilt').textContent=r.tilt_effect;
+  document.getElementById('sw-thr').textContent=parseFloat(r.ai1_final_weights.hit_threshold).toFixed(1);
+  document.getElementById('sw-te').textContent=parseFloat(r.ai1_final_weights.tilt_exploit).toFixed(2);
+  document.getElementById('sw-hhe').textContent=parseFloat(r.ai1_final_weights.hot_hand_exploit).toFixed(2);
+  updateWeights(r.ai1_final_weights);
+  document.getElementById('sim-log').innerHTML=r.sample.map((x,i)=>`
+    <div style="border-bottom:1px solid rgba(255,255,255,.03);padding:2px 0;">
+      G${r.games-r.sample.length+i+1} |
+      NEXUS:<span class="${x.ai1_won?'lw':'ll'}"> ${x.t1} (${x.ai1_won?'WIN':'LOSE'})</span> |
+      GHOST:<span class="${x.ai2_won?'lw':'ll'}"> ${x.t2} (${x.ai2_won?'WIN':'LOSE'})</span> |
+      DEALER: ${x.td} | TILT: ${Math.round(x.tilt1)}
+    </div>`).join('');
+  toast('Training done! AI updated.');
+}
+</script>
+</body>
+</html>
